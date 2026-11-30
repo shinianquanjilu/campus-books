@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}书市 · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <h1>让课本在校园里继续流转</h1>
+    <p>发布闲置图书，按书名、分类、成色与价格快速筛选，和同校同学约在图书馆门口完成交易。</p>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><strong>{{ stats.on_sale }}</strong><span>在售图书</span></div>
+    <div class="stat"><strong>{{ stats.users }}</strong><span>注册用户</span></div>
+    <div class="stat"><strong>{{ stats.deals }}</strong><span>已完成交易</span></div>
+  </div>
+</section>
+
+<form class="filter-bar" method="get" action="{{ url_for('books.index') }}">
+  <div class="filter-row">
+    <input class="input grow" type="text" name="q" value="{{ keyword }}" placeholder="搜索书名或作者">
+    <select class="input" name="category">
+      <option value="">全部分类</option>
+      {% for item in CATEGORIES %}
+      <option value="{{ item }}" {% if item == category %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+    <select class="input" name="condition">
+      <option value="">全部成色</option>
+      {% for item in CONDITIONS %}
+      <option value="{{ item }}" {% if item == condition %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+    <input class="input price-input" type="number" step="0.01" min="0" name="min_price" value="{{ min_price }}" placeholder="最低价">
+    <input class="input price-input" type="number" step="0.01" min="0" name="max_price" value="{{ max_price }}" placeholder="最高价">
+    <select class="input" name="sort">
+      <option value="new" {% if sort == 'new' %}selected{% endif %}>最新发布</option>
+      <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>价格从低到高</option>
+      <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>价格从高到低</option>
+    </select>
+    <button class="btn" type="submit">筛选</button>
+  </div>
+</form>
+
+<div class="section-head">
+  <h2>在售图书</h2>
+  <p class="muted">共 {{ pagination.total }} 本</p>
+</div>
+
+{% if books %}
+<div class="book-grid">
+  {% for book in books %}
+  <a class="book-card" href="{{ url_for('books.detail', book_id=book.id) }}">
+    <div class="cover">
+      {% if book.cover %}
+        <img src="{{ url_for('static', filename='uploads/' + book.cover) }}" alt="{{ book.title }}">
+      {% else %}
+        <div class="cover-fallback">
+          <span>{{ book.title[:1] }}</span>
+        </div>
+      {% endif %}
+      <span class="tag status-{{ book.status }}">{{ book.status_text }}</span>
+    </div>
+    <div class="book-body">
+      <h3 class="book-title">{{ book.title }}</h3>
+      <p class="book-meta">{{ book.author or '佚名' }} · {{ book.condition }}</p>
+      <div class="book-price">
+        <span class="price">¥{{ book.price|money }}</span>
+        {% if book.original_price %}<span class="origin">¥{{ book.original_price|money }}</span>{% endif %}
+        {% if book.discount_text %}<span class="discount">{{ book.discount_text }}</span>{% endif %}
+      </div>
+      <p class="book-foot">{{ book.category }} · {{ book.created_at|short_time }}</p>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+{% if pagination.pages > 1 %}
+<div class="pagination">
+  {% if pagination.has_prev %}
+    <a class="page-link" href="{{ url_for('books.index', page=pagination.prev_num, q=keyword, category=category, condition=condition, min_price=min_price, max_price=max_price, sort=sort) }}">上一页</a>
+  {% endif %}
+  {% for num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+    {% if num %}
+      <a class="page-link {% if num == pagination.page %}active{% endif %}"
+         href="{{ url_for('books.index', page=num, q=keyword, category=category, condition=condition, min_price=min_price, max_price=max_price, sort=sort) }}">{{ num }}</a>
+    {% else %}
+      <span class="page-gap">…</span>
+    {% endif %}
+  {% endfor %}
+  {% if pagination.has_next %}
+    <a class="page-link" href="{{ url_for('books.index', page=pagination.next_num, q=keyword, category=category, condition=condition, min_price=min_price, max_price=max_price, sort=sort) }}">下一页</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="empty-state">
+  <p>没有符合条件的图书</p>
+  <p class="muted">试试更换关键词或放宽价格区间，也可以点击“我要卖书”发布第一本。</p>
+</div>
+{% endif %}
+{% endblock %}

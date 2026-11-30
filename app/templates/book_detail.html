@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ book.title }} · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="detail-layout">
+  <div class="detail-cover">
+    {% if book.cover %}
+      <img src="{{ url_for('static', filename='uploads/' + book.cover) }}" alt="{{ book.title }}">
+    {% else %}
+      <div class="cover-fallback large"><span>{{ book.title[:1] }}</span></div>
+    {% endif %}
+  </div>
+
+  <div class="detail-info">
+    <h1 class="detail-title">{{ book.title }}</h1>
+    <p class="detail-sub">{{ book.author or '佚名' }} · {{ book.category }} · {{ book.condition }}</p>
+
+    <div class="detail-price">
+      <span class="price-lg">¥{{ book.price|money }}</span>
+      {% if book.original_price %}<span class="origin">原价 ¥{{ book.original_price|money }}</span>{% endif %}
+      {% if book.discount_text %}<span class="discount">{{ book.discount_text }}</span>{% endif %}
+    </div>
+
+    <p class="detail-desc">{{ book.description or '卖家未填写图书描述，可在下单时留言询问细节。' }}</p>
+
+    <dl class="detail-facts">
+      <dt>图书状态</dt><dd><span class="tag status-{{ book.status }}">{{ book.status_text }}</span></dd>
+      <dt>浏览次数</dt><dd>{{ book.views }}</dd>
+      <dt>发布时间</dt><dd>{{ book.created_at|short_time }}</dd>
+    </dl>
+
+    {% if session.get('user_id') == book.seller_id %}
+      <div class="notice">这是你发布的图书，可在“我的书架”中管理上下架。</div>
+      <a class="btn btn-ghost" href="{{ url_for('books.mine') }}">前往我的书架</a>
+    {% elif book.status == 'on_sale' %}
+      <form class="order-form" method="post" action="{{ url_for('orders.create', book_id=book.id) }}">
+        <label class="field">
+          <span>给卖家留言（选填）</span>
+          <input class="input" type="text" name="remark" maxlength="100" placeholder="例如：周三下午可在图书馆门口交易吗">
+        </label>
+        <button class="btn btn-primary" type="submit">立即预订</button>
+      </form>
+    {% else %}
+      <div class="notice">该图书当前状态为“{{ book.status_text }}”，暂不可下单。</div>
+    {% endif %}
+  </div>
+
+  <aside class="seller-card">
+    <h3>卖家信息</h3>
+    <p class="seller-name">{{ book.seller.nickname }}</p>
+    <p class="muted">{{ book.seller.campus or '未填写校区' }}</p>
+    {% if book.seller.contact %}
+      <p class="muted">联系方式：{{ book.seller.contact }}</p>
+    {% endif %}
+    <p class="tip">建议在校内公共场所当面验书、当面付款。</p>
+  </aside>
+</div>
+
+{% if related %}
+<div class="section-head"><h2>同类图书</h2></div>
+<div class="book-grid compact">
+  {% for item in related %}
+  <a class="book-card" href="{{ url_for('books.detail', book_id=item.id) }}">
+    <div class="cover">
+      {% if item.cover %}
+        <img src="{{ url_for('static', filename='uploads/' + item.cover) }}" alt="{{ item.title }}">
+      {% else %}
+        <div class="cover-fallback"><span>{{ item.title[:1] }}</span></div>
+      {% endif %}
+    </div>
+    <div class="book-body">
+      <h3 class="book-title">{{ item.title }}</h3>
+      <p class="book-meta">{{ item.condition }}</p>
+      <div class="book-price"><span class="price">¥{{ item.price|money }}</span></div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
