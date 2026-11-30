@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}登录 · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <h1>登录</h1>
+    <p class="muted">登录后可以发布图书、下单与查看交易记录。</p>
+    <form class="stack-form" method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+      <label class="field">
+        <span>用户名</span>
+        <input class="input" type="text" name="username" required autofocus value="{{ form.get('username', '') }}">
+      </label>
+      <label class="field">
+        <span>密码</span>
+        <input class="input" type="password" name="password" required>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">登录</button>
+    </form>
+    <p class="auth-foot">还没有账号？<a href="{{ url_for('auth.register') }}">立即注册</a></p>
+  </div>
+</div>
+{% endblock %}

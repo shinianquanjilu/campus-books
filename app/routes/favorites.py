@@ -1,6 +1,6 @@
 """收藏模块：收藏 / 取消收藏、我的收藏列表。"""
 
-from flask import Blueprint, render_template, redirect, url_for, flash, session
+from flask import Blueprint, render_template, redirect, url_for, flash, request
 
 from app.extensions import db
 from app.models import Book, Favorite
@@ -27,7 +27,10 @@ def toggle(book_id):
         db.session.commit()
         flash('已加入收藏', 'success')
 
-    referrer = session.get('_referrer') or url_for('books.index')
+    # 回到触发收藏的页面；站外地址一律回首页，避免开放重定向
+    referrer = request.referrer
+    if not referrer or not referrer.startswith(request.host_url):
+        referrer = url_for('books.index')
     return redirect(referrer)
 
 

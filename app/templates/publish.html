@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}发布图书 · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="form-head">
+    <h1>发布图书</h1>
+    <p class="muted">填写真实信息并上传清晰封面，能显著提高成交速度。</p>
+  </div>
+
+  <form class="stack-form" method="post" enctype="multipart/form-data" action="{{ url_for('books.create') }}">
+    <label class="field">
+      <span>书名 <em>*</em></span>
+      <input class="input" type="text" name="title" maxlength="100" required value="{{ form.get('title', '') }}" placeholder="例如：数据结构（C 语言版）">
+    </label>
+
+    <div class="field-row">
+      <label class="field">
+        <span>作者</span>
+        <input class="input" type="text" name="author" maxlength="60" value="{{ form.get('author', '') }}" placeholder="例如：严蔚敏">
+      </label>
+      <label class="field">
+        <span>分类 <em>*</em></span>
+        <select class="input" name="category" required>
+          {% for item in CATEGORIES %}
+          <option value="{{ item }}" {% if form.get('category') == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="field-row">
+      <label class="field">
+        <span>成色 <em>*</em></span>
+        <select class="input" name="condition" required>
+          {% for item in CONDITIONS %}
+          <option value="{{ item }}" {% if form.get('condition') == item %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span>售价（元） <em>*</em></span>
+        <input class="input" type="number" name="price" step="0.01" min="0.01" required value="{{ form.get('price', '') }}" placeholder="例如：18.00">
+      </label>
+      <label class="field">
+        <span>原价（元）</span>
+        <input class="input" type="number" name="original_price" step="0.01" min="0.01" value="{{ form.get('original_price', '') }}" placeholder="选填">
+      </label>
+    </div>
+
+    <label class="field">
+      <span>图书描述</span>
+      <textarea class="input textarea" name="description" rows="4" maxlength="500" placeholder="笔记情况、有无缺页、是否含配套光盘等">{{ form.get('description', '') }}</textarea>
+    </label>
+
+    <label class="field">
+      <span>封面图片</span>
+      <input class="input" type="file" name="cover" accept="image/*" data-preview>
+      <small class="muted">支持 png、jpg、jpeg、gif、webp，大小不超过 5MB。</small>
+    </label>
+    <div class="preview-box" data-preview-box hidden>
+      <img data-preview-img alt="封面预览">
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">确认发布</button>
+      <a class="btn btn-ghost" href="{{ url_for('books.index') }}">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

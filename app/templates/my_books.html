@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}我的书架 · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="section-head">
+  <h1>我的书架</h1>
+  <a class="btn" href="{{ url_for('books.create') }}">发布新书</a>
+</div>
+
+{% if books %}
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>书名</th>
+      <th>分类</th>
+      <th>成色</th>
+      <th>售价</th>
+      <th>状态</th>
+      <th>浏览</th>
+      <th>发布时间</th>
+      <th>操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for book in books %}
+    <tr>
+      <td><a href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a></td>
+      <td>{{ book.category }}</td>
+      <td>{{ book.condition }}</td>
+      <td class="num">¥{{ book.price|money }}</td>
+      <td><span class="tag status-{{ book.status }}">{{ book.status_text }}</span></td>
+      <td class="num">{{ book.views }}</td>
+      <td>{{ book.created_at|short_time }}</td>
+      <td class="actions">
+        <form method="post" action="{{ url_for('books.toggle_status', book_id=book.id) }}">
+          <button class="link-btn" type="submit">
+            {% if book.status == 'on_sale' %}下架{% elif book.status == 'reserved' %}锁定中{% else %}上架{% endif %}
+          </button>
+        </form>
+        <form method="post" action="{{ url_for('books.delete', book_id=book.id) }}" data-confirm="确定删除《{{ book.title }}》？删除后不可恢复。">
+          <button class="link-btn danger" type="submit">删除</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <p>你还没有发布任何图书</p>
+  <p class="muted">点击右上角“发布新书”，把用不上的教材挂上来。</p>
+</div>
+{% endif %}
+{% endblock %}

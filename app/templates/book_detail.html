@@ -44,6 +44,14 @@
     {% else %}
       <div class="notice">该图书当前状态为“{{ book.status_text }}”，暂不可下单。</div>
     {% endif %}
+
+    {% if session.get('user_id') %}
+      <div class="detail-actions">
+        <form method="post" action="{{ url_for('favorites.toggle', book_id=book.id) }}">
+          <button class="btn btn-ghost" type="submit">{{ '取消收藏' if is_favorite else '收藏这本书' }}</button>
+        </form>
+      </div>
+    {% endif %}
   </div>
 
   <aside class="seller-card">

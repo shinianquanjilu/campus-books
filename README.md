@@ -20,13 +20,13 @@ campus-books/
 ├── app/
 │   ├── __init__.py            # 应用工厂
 │   ├── extensions.py          # 数据库扩展实例
-│   ├── models.py              # 用户 / 图书 / 订单模型
+│   ├── models.py              # 用户 / 图书 / 收藏 / 订单模型
 │   ├── utils.py               # 登录校验、图片上传、参数清洗
-│   ├── routes/                # 路由：auth / books / orders / users
-│   ├── templates/             # 11 个 Jinja2 模板
+│   ├── routes/                # 路由：auth / books / orders / users / favorites
+│   ├── templates/             # 12 个 Jinja2 模板
 │   └── static/                # style.css、main.js、uploads/ 封面图
 ├── tests/                     # 接口与业务验收测试
-└── docs/                      # 项目文档、UML 图、接口文档
+└── docs/                      # 部署说明、接口文档、UML 图
 ```
 
 ## 二、环境准备
@@ -51,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start_mysql.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\stop_mysql.ps1   # 停止时执行
 ```
 
-脚本默认的 MySQL 安装路径写在 `scripts/start_mysql.ps1` 顶部，与本机不一致时按实际安装位置修改；配置写入 `mysql-log/my.ini`，数据目录为 `mysql-data`（相对项目根目录）。注意数据目录名不要带前导点（如 `.mysql-data`），否则 MySQL 8 会按相对路径解析并启动失败。
+`start_mysql.ps1` 会自动在 `C:\Program Files\MySQL\MySQL Server 8.0\bin` 等常见位置查找 `mysqld.exe`，装在别的目录时用 `-MysqlBin "D:\MySQL\bin"` 指定即可。配置写入 `mysql-log/my.ini`，数据目录为 `mysql-data`（相对项目根目录），两者都在 `.gitignore` 中。注意数据目录名不要带前导点（如 `.mysql-data`），否则 MySQL 8 会按相对路径解析并启动失败。
 
 3. 配置数据库账号：编辑 `config.py` 中的 `DB_USER`、`DB_PASSWORD`，或设置同名环境变量（`MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_DATABASE`）。
 
@@ -61,7 +61,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\stop_mysql.ps1   # 停止时�
 python scripts/init_db.py
 ```
 
-该脚本依次完成三件事：创建 `campus_books` 数据库（utf8mb4）；按模型创建 `users`、`books`、`orders` 三张表；写入 2 个演示账号与 8 本图书。若已存在数据则跳过演示数据，不会覆盖。
+该脚本依次完成三件事：创建 `campus_books` 数据库（utf8mb4）；按模型创建 `users`、`books`、`favorites`、`orders` 四张表；写入 2 个演示账号与 8 本图书。脚本可重复执行，已存在数据时跳过演示数据，不会覆盖。
 
 也可以手工执行建表脚本：
 
@@ -77,7 +77,7 @@ python run.py
 
 浏览器打开 http://127.0.0.1:5000 即可访问。演示账号：`seller01` / `buyer01`，密码均为 `123456`。
 
-Windows 下也可以双击项目根目录的 `启动项目.bat`，它会先确保 MySQL 实例已启动、再拉起 Flask 并自动打开浏览器。
+Windows 下也可以双击项目根目录的 `启动项目.bat`，它会自动创建虚拟环境、安装依赖、启动 MySQL 实例、初始化数据库，再拉起 Flask 并打开浏览器。
 
 ## 五、已实现功能
 
@@ -91,6 +91,8 @@ Windows 下也可以双击项目根目录的 `启动项目.bat`，它会先确�
 | 订单 | 下单预订 | 生成订单号，图书自动置为“已预订”，禁止购买自己的书 |
 | 订单 | 我买到的 / 我卖出的 | 按状态展示，支持取消 |
 | 订单 | 确认成交 | 卖家确认后订单完成、图书置为已售出 |
+| 收藏 | 收藏 / 取消收藏 | 详情页一键切换，收藏记录按用户隔离，重复提交幂等 |
+| 收藏 | 我的收藏 | 导航入口，按收藏时间倒序展示 |
 | 用户 | 个人中心 | 资料修改、密码修改、发布与交易统计 |
 
 ## 六、主要路由
@@ -108,6 +110,8 @@ Windows 下也可以双击项目根目录的 `启动项目.bat`，它会先确�
 | POST | `/order/create/<book_id>` | 下单 |
 | GET | `/orders/bought`、`/orders/sold` | 我买到的、我卖出的 |
 | POST | `/order/<id>/confirm`、`/order/<id>/cancel` | 确认成交、取消订单 |
+| POST | `/favorite/<book_id>/toggle` | 收藏 / 取消收藏（需登录） |
+| GET | `/favorites` | 我的收藏（需登录） |
 | GET/POST | `/profile` | 个人中心 |
 | POST | `/profile/password` | 修改密码 |
 
@@ -126,3 +130,19 @@ Windows 下也可以双击项目根目录的 `启动项目.bat`，它会先确�
 - 上传的封面图限制为 png/jpg/jpeg/gif/webp，单文件不超过 5MB，文件名由 uuid 重命名，避免路径穿越与重名覆盖。
 - 生产环境请通过环境变量设置 `SECRET_KEY`，并将 `debug=True` 关闭。
 - 所有脚本与文档中的路径均以项目根目录为基准，不依赖任何个人机器的绝对路径，clone 后按上文步骤即可复现。
+
+## 九、文档与自测
+
+| 内容 | 位置 |
+| --- | --- |
+| 部署与运行说明（环境、两种数据库方式、启停脚本、排错、生产部署建议） | `docs/部署说明.md` |
+| 接口文档（路由表、参数、权限、提示文案、状态机、调用示例） | `docs/接口文档.md` |
+| UML 图（用例图、顺序图、分析类图） | `docs/figures/` |
+| 验收用例执行记录 | `tests/测试执行记录.md` |
+
+接口与业务验收测试不依赖 MySQL，clone 后可直接运行：
+
+```bash
+pip install pytest
+python -m pytest tests -q
+```
