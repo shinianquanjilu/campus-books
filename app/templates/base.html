@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{{ url_for('books.index') }}">
+      校园书栈<span>二手书交易平台</span>
+    </a>
+    <nav class="nav-links">
+      <a href="{{ url_for('books.index') }}">书市</a>
+      <a href="{{ url_for('books.create') }}">我要卖书</a>
+      <a href="{{ url_for('books.mine') }}">我的书架</a>
+      <a href="{{ url_for('favorites.mine') }}">我的收藏</a>
+      <a href="{{ url_for('orders.bought') }}">我买到的</a>
+      <a href="{{ url_for('orders.sold') }}">我卖出的</a>
+    </nav>
+    <div class="nav-user">
+      {% if session.get('user_id') %}
+        <a class="user-name" href="{{ url_for('users.profile') }}">{{ session.get('nickname') }}</a>
+        <a class="btn btn-ghost" href="{{ url_for('auth.logout') }}">退出</a>
+      {% else %}
+        <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">登录</a>
+        <a class="btn" href="{{ url_for('auth.register') }}">注册</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="wrap flash-area">
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<main class="wrap main">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>校园二手书交易平台</p>
+    <p class="muted">Flask + MySQL · 仅限校内线下交易，交易前请核对图书成色</p>
+  </div>
+</footer>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,9 +1,10 @@
 """初始化 MySQL 数据库：建库、建表、写入演示数据。
 
-用法（在项目根目录 E:\\xm 下执行）：
+用法（在项目根目录下执行）：
     python scripts/init_db.py
 
 执行前请确认 MySQL 已启动，且 config.py 或环境变量中的账号密码正确。
+脚本可重复执行：库和表已存在时不会重建，已有演示数据时自动跳过写入。
 """
 
 import os
@@ -39,7 +40,7 @@ def create_tables():
     app = create_app()
     with app.app_context():
         db.create_all()
-    print('[2/3] 数据表已创建（users / books / orders）')
+    print('[2/3] 数据表已创建（users / books / favorites / orders）')
 
 
 def seed_data():

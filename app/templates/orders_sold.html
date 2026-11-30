@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}我卖出的 · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="section-head"><h1>我卖出的</h1></div>
+
+{% if orders %}
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>订单号</th>
+      <th>图书</th>
+      <th>买家</th>
+      <th>金额</th>
+      <th>留言</th>
+      <th>状态</th>
+      <th>下单时间</th>
+      <th>操作</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for order in orders %}
+    <tr>
+      <td class="mono">{{ order.order_no }}</td>
+      <td><a href="{{ url_for('books.detail', book_id=order.book.id) }}">{{ order.book.title }}</a></td>
+      <td>{{ order.buyer.nickname }}</td>
+      <td class="num">¥{{ order.amount|money }}</td>
+      <td>{{ order.remark or '—' }}</td>
+      <td><span class="tag order-{{ order.status }}">{{ order.status_text }}</span></td>
+      <td>{{ order.created_at|short_time }}</td>
+      <td class="actions">
+        {% if order.status == 'pending' %}
+        <form method="post" action="{{ url_for('orders.confirm', order_id=order.id) }}" data-confirm="确认与买家完成线下交易？">
+          <button class="link-btn" type="submit">确认成交</button>
+        </form>
+        <form method="post" action="{{ url_for('orders.cancel', order_id=order.id) }}" data-confirm="确定取消该订单？">
+          <button class="link-btn danger" type="submit">取消</button>
+        </form>
+        {% else %}
+          <span class="muted">—</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-state">
+  <p>还没有卖出记录</p>
+  <p class="muted">图书被预订后会出现在这里。</p>
+</div>
+{% endif %}
+{% endblock %}
