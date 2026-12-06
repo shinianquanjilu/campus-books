@@ -12,21 +12,28 @@ campus-books/
 ├── config.py                  # 配置（MySQL 连接、业务字典、上传限制）
 ├── requirements.txt           # 依赖清单
 ├── .env.example               # MySQL 连接参数示例
-├── sql/schema.sql             # 数据库建表脚本（部署与文档留档）
+├── sql/
+│   ├── schema.sql             # v1 建表脚本（留档）
+│   └── schema_v2.sql          # v2 建表脚本（软删除、快照、评价、通知）
 ├── scripts/
 │   ├── init_db.py             # 建库、建表、写入演示数据
+│   ├── migrate_v2.py          # v1 → v2 增量迁移（幂等）
 │   ├── start_mysql.ps1        # 启动本地隔离 MySQL 实例
 │   └── stop_mysql.ps1         # 停止本地隔离 MySQL 实例
+├── deploy/
+│   ├── Dockerfile             # 运行镜像
+│   └── docker-compose.yml     # web + db 一键编排
+├── .github/workflows/ci.yml   # push / PR 自动跑测试
 ├── app/
 │   ├── __init__.py            # 应用工厂
 │   ├── extensions.py          # 数据库扩展实例
-│   ├── models.py              # 用户 / 图书 / 收藏 / 订单模型
-│   ├── utils.py               # 登录校验、图片上传、参数清洗
-│   ├── routes/                # 路由：auth / books / orders / users / favorites
-│   ├── templates/             # 12 个 Jinja2 模板
+│   ├── models.py              # 用户 / 图书 / 收藏 / 订单 / 评价 / 通知
+│   ├── utils.py               # 登录校验、魔数校验、封面与缩略图
+│   ├── routes/                # auth / books / orders / users / favorites / reviews / notifications
+│   ├── templates/             # 15 个 Jinja2 模板
 │   └── static/                # style.css、main.js、uploads/ 封面图
-├── tests/                     # 接口与业务验收测试
-└── docs/                      # 部署说明、接口文档、UML 图
+├── tests/                     # 58 条接口与业务验收测试
+└── docs/                      # 需求、架构、部署说明、接口文档、UML 图
 ```
 
 ## 二、环境准备
@@ -94,6 +101,11 @@ Windows 下也可以双击项目根目录的 `启动项目.bat`，它会自动�
 | 收藏 | 收藏 / 取消收藏 | 详情页一键切换，收藏记录按用户隔离，重复提交幂等 |
 | 收藏 | 我的收藏 | 导航入口，按收藏时间倒序展示 |
 | 用户 | 个人中心 | 资料修改、密码修改、发布与交易统计 |
+| 订单 | 并发预订（v2） | 条件更新占位，同一本书只允许一笔待确认订单 |
+| 图书 | 软删除（v2） | 删除只写 `deleted_at`，书市隐藏、历史订单保留 |
+| 评价 | 交易互评（v2） | 成交后买卖双方各评一次，1–5 分，唯一键防重复 |
+| 通知 | 站内消息（v2） | 下单、成交、取消三类事件，未读角标与全部已读 |
+| 上传 | 真实类型校验（v2） | 按文件头魔数识别 png/jpg/gif/webp，改扩展名无效 |
 
 ## 六、主要路由
 
@@ -106,12 +118,17 @@ Windows 下也可以双击项目根目录的 `启动项目.bat`，它会自动�
 | POST | `/book/<id>/toggle` | 上下架 |
 | POST | `/book/<id>/delete` | 删除图书 |
 | GET/POST | `/register`、`/login` | 注册、登录 |
-| GET | `/logout` | 退出 |
+| POST | `/logout` | 退出（v2 起改为 POST，GET 返回 405） |
 | POST | `/order/create/<book_id>` | 下单 |
 | GET | `/orders/bought`、`/orders/sold` | 我买到的、我卖出的 |
 | POST | `/order/<id>/confirm`、`/order/<id>/cancel` | 确认成交、取消订单 |
 | POST | `/favorite/<book_id>/toggle` | 收藏 / 取消收藏（需登录） |
 | GET | `/favorites` | 我的收藏（需登录） |
+| GET | `/review/order/<order_id>` | 评价表单（v2，需为订单参与方） |
+| POST | `/book/<book_id>/review` | 提交评价（v2） |
+| GET | `/reviews/<user_id>` | 某用户收到的评价（v2） |
+| GET | `/notifications` | 消息中心（v2） |
+| POST | `/notification/<id>/read`、`/notifications/read-all` | 单条已读、全部已读（v2） |
 | GET/POST | `/profile` | 个人中心 |
 | POST | `/profile/password` | 修改密码 |
 
@@ -126,10 +143,11 @@ Windows 下也可以双击项目根目录的 `启动项目.bat`，它会自动�
 
 ## 八、说明
 
-- 当前采用线下当面交易，不含在线支付、物流、评价与信用体系。
-- 上传的封面图限制为 png/jpg/jpeg/gif/webp，单文件不超过 5MB，文件名由 uuid 重命名，避免路径穿越与重名覆盖。
+- 当前采用线下当面交易，不含在线支付与物流；评价与站内通知已在第 2 次迭代补齐。
+- 上传的封面图限制为 png/jpg/jpeg/gif/webp，单文件不超过 5MB；第 2 次迭代起按文件头魔数校验真实类型，文件名由 uuid 重命名，避免路径穿越与重名覆盖。
 - 生产环境请通过环境变量设置 `SECRET_KEY`，并将 `debug=True` 关闭。
 - 所有脚本与文档中的路径均以项目根目录为基准，不依赖任何个人机器的绝对路径，clone 后按上文步骤即可复现。
+- 第 2 次迭代的完整说明见 `docs/SRS_v2.md` 与 `docs/architecture.md`，老库升级执行 `python scripts/migrate_v2.py`，容器化启动执行 `docker compose -f deploy/docker-compose.yml up --build`。
 
 ## 九、文档与自测
 
