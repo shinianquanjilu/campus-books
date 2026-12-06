@@ -1,0 +1,54 @@
+# 校园二手书交易平台 v2 一键部署
+# 用法：docker compose -f deploy/docker-compose.yml up --build
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: campus-books-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
+      MYSQL_DATABASE: campus_books
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-authentication-plugin=mysql_native_password
+    volumes:
+      - db_data:/var/lib/mysql
+      # 首次启动自动导入 v2 表结构（容器内路径固定）
+      - ../sql/schema_v2.sql:/docker-entrypoint-initdb.d/01_schema_v2.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD:-123456}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    ports:
+      - "3306:3306"
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: campus-books-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: db
+      MYSQL_PORT: "3306"
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
+      MYSQL_DATABASE: campus_books
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      FLASK_DEBUG: "0"
+    volumes:
+      - uploads:/app/app/static/uploads
+    ports:
+      - "5000:5000"
+
+volumes:
+  db_data:
+  uploads:
