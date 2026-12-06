@@ -73,7 +73,7 @@ def test_login_next_must_be_internal(client):
 
 def test_logout_clears_session(client, login):
     login()
-    resp = client.get('/logout')
+    resp = client.post('/logout')
     assert resp.status_code == 302
     with client.session_transaction() as session:
         assert 'user_id' not in session

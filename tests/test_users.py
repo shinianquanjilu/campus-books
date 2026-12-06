@@ -21,7 +21,7 @@ def test_change_password_success(client, login, app):
                                            'new_password': 'newpass1',
                                            'confirm_password': 'newpass1'},
                 follow_redirects=True)
-    client.get('/logout')
+    client.post('/logout')
     resp = client.post('/login', data={'username': 'buyer01', 'password': 'newpass1'})
     assert resp.status_code == 302
 

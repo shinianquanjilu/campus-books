@@ -15,19 +15,22 @@ if BASE_DIR not in sys.path:
 
 from app import create_app            # noqa: E402
 from app.extensions import db         # noqa: E402
-from app.models import Book, User     # noqa: E402
+from app.models import Book, User, Order, Review, Notification  # noqa: E402
 from config import Config             # noqa: E402
 
 
 def _seed():
-    """写入两个演示账号与三本在售图书。"""
+    """写入三个演示账号与三本在售图书。"""
     seller = User(username='seller01', nickname='卖书的小林',
                   student_id='202426000001', campus='瑶湖校区')
     seller.set_password('123456')
     buyer = User(username='buyer01', nickname='找书的阿哲',
                  student_id='202426000002', campus='瑶湖校区')
     buyer.set_password('123456')
-    db.session.add_all([seller, buyer])
+    other = User(username='passerby01', nickname='路过的同学',
+                 student_id='202426000003', campus='瑶湖校区')
+    other.set_password('123456')
+    db.session.add_all([seller, buyer, other])
     db.session.flush()
 
     db.session.add_all([
@@ -78,3 +81,48 @@ def login(client):
         return client.post('/login', data={'username': username, 'password': password},
                            follow_redirects=True)
     return _login
+
+
+@pytest.fixture
+def db_session(app):
+    """在应用上下文内直接操作数据库。"""
+    with app.app_context():
+        yield db.session
+        db.session.rollback()
+
+
+@pytest.fixture
+def users(app):
+    """返回种子账号的 {username: id} 字典，避免跨上下文持有 ORM 实例。"""
+    with app.app_context():
+        return {u.username: u.id for u in User.query.all()}
+
+
+@pytest.fixture
+def make_order(app):
+    """构造一笔订单；status 默认 pending。"""
+    def _make(book_id=1, buyer='buyer01', status='pending'):
+        with app.app_context():
+            buyer_user = User.query.filter_by(username=buyer).first()
+            book = Book.query.get(book_id)
+            order = Order(order_no='CB-TEST-%s-%s' % (book_id, buyer),
+                          book_id=book.id,
+                          buyer_id=buyer_user.id,
+                          seller_id=book.seller_id,
+                          amount=book.price,
+                          status=status,
+                          book_title=book.title,
+                          book_price=book.price,
+                          seller_nickname=book.seller.nickname)
+            if status in ('pending', 'completed'):
+                book.status = 'reserved' if status == 'pending' else 'sold'
+            db.session.add(order)
+            db.session.commit()
+            return order.id
+    return _make
+
+
+@pytest.fixture
+def completed_order(make_order):
+    """一笔已成交订单，便于评价相关用例复用。"""
+    return make_order(book_id=3, status='completed')

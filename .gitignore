@@ -1,5 +1,7 @@
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.coverage
 data/
 *.db
 app/static/uploads/*
