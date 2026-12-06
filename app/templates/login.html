@@ -6,19 +6,23 @@
 <div class="auth-page">
   <div class="auth-card">
     <h1>登录</h1>
-    <p class="muted">登录后可以发布图书、下单与查看交易记录。</p>
-    <form class="stack-form" method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+    <p class="muted">登录后可以发布图书、预订图书与查看交易记录。</p>
+    <form class="stack-form" method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
       <label class="field">
         <span>用户名</span>
-        <input class="input" type="text" name="username" required autofocus value="{{ form.get('username', '') }}">
+        <input class="input" type="text" name="username" required autofocus autocomplete="username"
+               minlength="3" maxlength="20" value="{{ form.get('username', '') }}"
+               aria-describedby="username-hint">
+        <small class="hint" id="username-hint">3 至 20 个字符，注册时填写的用户名</small>
       </label>
       <label class="field">
         <span>密码</span>
-        <input class="input" type="password" name="password" required>
+        <input class="input" type="password" name="password" required autocomplete="current-password" minlength="6">
       </label>
       <button class="btn btn-primary btn-block" type="submit">登录</button>
     </form>
     <p class="auth-foot">还没有账号？<a href="{{ url_for('auth.register') }}">立即注册</a></p>
+    <p class="tip">仅限校内同学使用。请勿在公共电脑上勾选浏览器“记住密码”。</p>
   </div>
 </div>
 {% endblock %}

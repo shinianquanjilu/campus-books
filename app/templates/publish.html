@@ -9,7 +9,7 @@
     <p class="muted">填写真实信息并上传清晰封面，能显著提高成交速度。</p>
   </div>
 
-  <form class="stack-form" method="post" enctype="multipart/form-data" action="{{ url_for('books.create') }}">
+  <form class="stack-form" method="post" enctype="multipart/form-data" action="{{ url_for('books.create') }}" novalidate>
     <label class="field">
       <span>书名 <em>*</em></span>
       <input class="input" type="text" name="title" maxlength="100" required value="{{ form.get('title', '') }}" placeholder="例如：数据结构（C 语言版）">
@@ -30,7 +30,7 @@
       </label>
     </div>
 
-    <div class="field-row">
+    <div class="field-row three">
       <label class="field">
         <span>成色 <em>*</em></span>
         <select class="input" name="condition" required>
@@ -41,11 +41,11 @@
       </label>
       <label class="field">
         <span>售价（元） <em>*</em></span>
-        <input class="input" type="number" name="price" step="0.01" min="0.01" required value="{{ form.get('price', '') }}" placeholder="例如：18.00">
+        <input class="input" type="number" name="price" step="0.01" min="0.01" max="9999" required value="{{ form.get('price', '') }}" placeholder="例如：18.00">
       </label>
       <label class="field">
         <span>原价（元）</span>
-        <input class="input" type="number" name="original_price" step="0.01" min="0.01" value="{{ form.get('original_price', '') }}" placeholder="选填">
+        <input class="input" type="number" name="original_price" step="0.01" min="0.01" max="9999" value="{{ form.get('original_price', '') }}" placeholder="选填，用于算折扣">
       </label>
     </div>
 
@@ -56,11 +56,12 @@
 
     <label class="field">
       <span>封面图片</span>
-      <input class="input" type="file" name="cover" accept="image/*" data-preview>
-      <small class="muted">支持 png、jpg、jpeg、gif、webp，大小不超过 5MB。</small>
+      <input class="input" type="file" name="cover" accept="image/png,image/jpeg,image/gif,image/webp" data-preview>
+      <small class="hint">仅支持 png、jpg、gif、webp，内容会按文件头校验，改扩展名无效；大小不超过 5MB。</small>
     </label>
     <div class="preview-box" data-preview-box hidden>
       <img data-preview-img alt="封面预览">
+      <button class="link-btn" type="button" data-preview-clear>移除</button>
     </div>
 
     <div class="form-actions">

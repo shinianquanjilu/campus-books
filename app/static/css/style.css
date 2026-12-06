@@ -410,3 +410,87 @@ a:hover { text-decoration: underline; }
   .header-inner { height: auto; padding: 12px 20px; flex-wrap: wrap; gap: 12px; }
   .nav-links { order: 3; width: 100%; overflow-x: auto; }
 }
+
+/* ===== 第二阶段新增：消息、评价、软删除提示 ===== */
+.skip-link {
+  position: absolute; left: -9999px; top: 0; padding: 8px 14px;
+  background: var(--brand); color: #fff; z-index: 50;
+}
+.skip-link:focus { left: 12px; top: 12px; }
+
+.nav-badge { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.badge {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--danger); color: #fff; font-size: 11px; line-height: 18px;
+  text-align: center; font-weight: 600;
+}
+
+.inline-form { display: inline; margin: 0; }
+.crumb { font-size: 13px; color: var(--ink-soft); margin: 0 0 14px; display: flex; gap: 6px; flex-wrap: wrap; }
+.crumb a { color: var(--ink-soft); }
+.crumb a:hover { color: var(--brand); }
+
+.table-wrap { overflow-x: auto; border-radius: var(--radius); }
+.stat-row { display: flex; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+.stat-row .stat {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px 18px; min-width: 120px; box-shadow: var(--shadow);
+}
+.stat-num { display: block; font-size: 22px; font-weight: 700; color: var(--brand); }
+.stat-label { font-size: 12px; color: var(--ink-soft); }
+
+.tag-muted { background: #eef0f3; color: #6b7280; }
+.hint { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 4px; line-height: 1.5; }
+.form-actions.center { justify-content: center; }
+.stars { color: #f0a020; letter-spacing: 1px; }
+.rating-line { margin-top: 8px; font-size: 13px; }
+.rating-summary { font-size: 14px; color: var(--ink-soft); }
+
+.review-layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px 22px; box-shadow: var(--shadow);
+}
+.card-title { font-size: 16px; margin: 0 0 12px; }
+.rating-input { display: flex; gap: 8px; flex-wrap: wrap; }
+.rating-item input { position: absolute; opacity: 0; width: 0; height: 0; }
+.rating-item {
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px;
+  cursor: pointer; font-size: 14px; background: #fff;
+}
+.rating-item:hover { border-color: var(--brand); color: var(--brand); }
+.rating-item input:checked + .rating-face { font-weight: 700; }
+.rating-item input:checked ~ * { color: var(--brand); }
+.rating-item:has(input:checked) { border-color: var(--brand); background: #fff5f4; }
+.rating-item input:focus-visible + .rating-face { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+.review-list, .notice-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.review-item, .notice-item {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px 20px; box-shadow: var(--shadow);
+}
+.review-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.review-from { font-weight: 600; }
+.review-content { margin: 8px 0; line-height: 1.7; }
+.review-book { font-size: 12px; margin: 0; }
+
+.notice-item { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.notice-item.unread { border-left: 3px solid var(--brand); }
+.notice-main { flex: 1; }
+.notice-title { margin: 0 0 4px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.notice-content { margin: 0 0 4px; font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+.notice-actions { display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); display: inline-block; }
+.small { font-size: 12px; }
+
+@media (max-width: 900px) {
+  .review-layout { grid-template-columns: 1fr; }
+  .notice-item { flex-direction: column; }
+}
+
+.rating-item.active { border-color: var(--brand); background: #fff5f4; color: var(--brand); font-weight: 600; }
+.counter { text-align: right; }
+
+/* fieldset 作为评分容器时去掉默认边框 */
+fieldset.field { border: 0; padding: 0; margin: 0 0 16px; }
+fieldset.field legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--ink-soft); }

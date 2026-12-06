@@ -3,7 +3,10 @@
 {% block title %}个人中心 · {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
-<div class="section-head"><h1>个人中心</h1></div>
+<div class="section-head">
+  <h1>个人中心</h1>
+  <a class="btn btn-ghost" href="{{ url_for('reviews.for_user', user_id=user.id) }}">我收到的评价</a>
+</div>
 
 <div class="profile-layout">
   <section class="panel">
@@ -13,22 +16,24 @@
       <div class="stat"><strong>{{ counts.bought }}</strong><span>累计下单</span></div>
       <div class="stat"><strong>{{ counts.sold }}</strong><span>成交记录</span></div>
     </div>
-    <form class="stack-form" method="post" action="{{ url_for('users.profile') }}">
+    <form class="stack-form" method="post" action="{{ url_for('users.profile') }}" novalidate>
       <label class="field">
         <span>昵称</span>
-        <input class="input" type="text" name="nickname" required value="{{ user.nickname }}">
+        <input class="input" type="text" name="nickname" required maxlength="40" value="{{ user.nickname }}">
       </label>
       <label class="field">
         <span>所在校区</span>
-        <input class="input" type="text" name="campus" value="{{ user.campus or '' }}">
+        <input class="input" type="text" name="campus" maxlength="40" value="{{ user.campus or '' }}">
       </label>
       <label class="field">
         <span>联系方式</span>
-        <input class="input" type="text" name="contact" value="{{ user.contact or '' }}" placeholder="手机号或微信号，仅登录后可见">
+        <input class="input" type="text" name="contact" maxlength="60" value="{{ user.contact or '' }}" placeholder="手机号或微信号，仅登录后可见">
+        <small class="hint">联系方式只对已登录同学展示，请勿填写他人信息。</small>
       </label>
       <label class="field">
         <span>学号</span>
         <input class="input" type="text" value="{{ user.student_id or '未填写' }}" disabled>
+        <small class="hint">学号注册后不可修改。</small>
       </label>
       <button class="btn btn-primary" type="submit">保存资料</button>
     </form>
@@ -36,18 +41,18 @@
 
   <section class="panel">
     <h2>修改密码</h2>
-    <form class="stack-form" method="post" action="{{ url_for('users.change_password') }}">
+    <form class="stack-form" method="post" action="{{ url_for('users.change_password') }}" novalidate>
       <label class="field">
         <span>原密码</span>
-        <input class="input" type="password" name="old_password" required>
+        <input class="input" type="password" name="old_password" required autocomplete="current-password">
       </label>
       <label class="field">
         <span>新密码</span>
-        <input class="input" type="password" name="new_password" required placeholder="不少于 6 位">
+        <input class="input" type="password" name="new_password" required minlength="6" autocomplete="new-password" placeholder="不少于 6 位">
       </label>
       <label class="field">
         <span>确认新密码</span>
-        <input class="input" type="password" name="confirm_password" required>
+        <input class="input" type="password" name="confirm_password" required minlength="6" autocomplete="new-password">
       </label>
       <button class="btn" type="submit">更新密码</button>
     </form>
