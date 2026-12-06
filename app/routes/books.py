@@ -1,13 +1,21 @@
-"""图书模块：列表与检索、详情、发布、上下架、删除、我的发布。"""
+"""图书模块：列表与检索、详情、发布、上下架、软删除、我的发布。"""
+
+import datetime
 
 from flask import (Blueprint, render_template, request, redirect, url_for,
                    flash, current_app, session)
 
 from app.extensions import db
-from app.models import Book, User, Order, Favorite
-from app.utils import login_required, current_user_id, save_cover, to_float
+from app.models import Book, User, Order, Favorite, Review
+from app.utils import (login_required, current_user_id, save_cover, to_float,
+                       thumbnail_name)
 
 books_bp = Blueprint('books', __name__)
+
+
+def _visible_books():
+    """书市与检索只展示未删除的图书。"""
+    return Book.query.filter(Book.deleted_at.is_(None))
 
 
 @books_bp.route('/')
@@ -21,7 +29,7 @@ def index():
     max_price = to_float(request.args.get('max_price'))
     sort = (request.args.get('sort') or 'new').strip()
 
-    query = Book.query.filter_by(status='on_sale')
+    query = _visible_books().filter_by(status='on_sale')
 
     if keyword:
         like = '%%%s%%' % keyword
@@ -44,7 +52,7 @@ def index():
 
     pagination = query.paginate(page=page, per_page=current_app.config['PER_PAGE'], error_out=False)
 
-    total_on_sale = Book.query.filter_by(status='on_sale').count()
+    total_on_sale = _visible_books().filter_by(status='on_sale').count()
     total_users = User.query.count()
     total_deals = Order.query.filter_by(status='completed').count()
 
@@ -65,12 +73,17 @@ def index():
 @books_bp.route('/book/<int:book_id>')
 def detail(book_id):
     book = Book.query.get_or_404(book_id)
+    if book.deleted_at is not None:
+        return render_template('error.html', code=404,
+                               message='页面不存在或已被移除'), 404
+
     book.views = (book.views or 0) + 1
     db.session.commit()
 
-    related = (Book.query.filter(Book.status == 'on_sale',
-                                 Book.category == book.category,
-                                 Book.id != book.id)
+    related = (_visible_books()
+               .filter(Book.status == 'on_sale',
+                       Book.category == book.category,
+                       Book.id != book.id)
                .order_by(Book.created_at.desc())
                .limit(4).all())
 
@@ -81,8 +94,30 @@ def detail(book_id):
         is_favorite = Favorite.query.filter_by(
             user_id=user_id, book_id=book.id).first() is not None
 
+    # 卖家收到的评价聚合：平均分与条数
+    reviews = Review.query.filter_by(to_user_id=book.seller_id).all()
+    seller_rating = round(sum(r.rating for r in reviews) / len(reviews), 1) if reviews else None
+
+    # 当前用户在该图书上可评价的订单：订单已完成、本人是参与方、本人还没评过
+    can_review_order = None
+    if user_id:
+        candidate = (Order.query
+                     .filter(Order.book_id == book.id,
+                             Order.status == 'completed',
+                             db.or_(Order.buyer_id == user_id,
+                                    Order.seller_id == user_id))
+                     .order_by(Order.created_at.desc()).first())
+        if candidate is not None:
+            done = Review.query.filter_by(order_id=candidate.id,
+                                          from_user_id=user_id).first()
+            if done is None:
+                can_review_order = candidate
+
     return render_template('book_detail.html', book=book, related=related,
-                           is_favorite=is_favorite)
+                           is_favorite=is_favorite, seller_rating=seller_rating,
+                           review_count=len(reviews),
+                           can_review_order=can_review_order,
+                           thumbnail_name=thumbnail_name)
 
 
 @books_bp.route('/books/new', methods=['GET', 'POST'])
@@ -109,12 +144,14 @@ def create():
         if original_price is not None and original_price <= 0:
             errors.append('原价必须为大于 0 的数字')
 
+        cover, cover_error = save_cover(request.files.get('cover'))
+        if cover_error:
+            errors.append(cover_error)
+
         if errors:
             for item in errors:
                 flash(item, 'error')
             return render_template('publish.html', form=request.form)
-
-        cover = save_cover(request.files.get('cover'))
 
         book = Book(
             title=title,
@@ -140,7 +177,8 @@ def create():
 @books_bp.route('/books/mine')
 @login_required
 def mine():
-    books = (Book.query.filter_by(seller_id=current_user_id())
+    books = (_visible_books()
+             .filter_by(seller_id=current_user_id())
              .order_by(Book.created_at.desc()).all())
     return render_template('my_books.html', books=books)
 
@@ -149,6 +187,9 @@ def mine():
 @login_required
 def toggle_status(book_id):
     book = Book.query.get_or_404(book_id)
+    if book.deleted_at is not None:
+        return render_template('error.html', code=404,
+                               message='页面不存在或已被移除'), 404
     if book.seller_id != current_user_id():
         flash('无权操作他人发布的图书', 'error')
         return redirect(url_for('books.detail', book_id=book.id))
@@ -170,7 +211,11 @@ def toggle_status(book_id):
 @books_bp.route('/book/<int:book_id>/delete', methods=['POST'])
 @login_required
 def delete(book_id):
+    """软删除：只写删除时间，不物理删除，历史订单靠快照字段继续可读。"""
     book = Book.query.get_or_404(book_id)
+    if book.deleted_at is not None:
+        return render_template('error.html', code=404,
+                               message='页面不存在或已被移除'), 404
     if book.seller_id != current_user_id():
         flash('无权删除他人发布的图书', 'error')
         return redirect(url_for('books.mine'))
@@ -178,7 +223,7 @@ def delete(book_id):
         flash('该图书存在进行中的订单，无法删除', 'warning')
         return redirect(url_for('books.mine'))
 
-    db.session.delete(book)
+    book.deleted_at = datetime.datetime.now()
     db.session.commit()
-    flash('图书已删除', 'success')
+    flash('图书已删除，历史订单仍可查询', 'success')
     return redirect(url_for('books.mine'))

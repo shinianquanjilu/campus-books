@@ -40,5 +40,6 @@ def mine():
     """当前用户的收藏图书，按收藏时间倒序。"""
     records = (Favorite.query.filter_by(user_id=current_user_id())
                .order_by(Favorite.created_at.desc()).all())
-    books = [record.book for record in records if record.book]
+    books = [record.book for record in records
+             if record.book and record.book.deleted_at is None]
     return render_template('my_favorites.html', books=books)

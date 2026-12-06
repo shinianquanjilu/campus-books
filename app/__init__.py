@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask, render_template
+from flask import Flask, render_template, session
 
 from app.extensions import db
 from config import Config
@@ -23,20 +23,30 @@ def create_app(config_class=Config):
     from app.routes.orders import orders_bp
     from app.routes.users import users_bp
     from app.routes.favorites import favorites_bp
+    from app.routes.reviews import reviews_bp
+    from app.routes.notifications import notifications_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(books_bp)
     app.register_blueprint(orders_bp)
     app.register_blueprint(users_bp)
     app.register_blueprint(favorites_bp)
+    app.register_blueprint(reviews_bp)
+    app.register_blueprint(notifications_bp)
 
     # 模板全局变量与过滤器
     @app.context_processor
     def inject_globals():
+        from app.models import Notification
+        unread = 0
+        user_id = session.get('user_id')
+        if user_id:
+            unread = Notification.query.filter_by(user_id=user_id, is_read=False).count()
         return {
             'CATEGORIES': app.config['CATEGORIES'],
             'CONDITIONS': app.config['CONDITIONS'],
             'SITE_NAME': '校园二手书交易平台',
+            'unread_count': unread,
         }
 
     @app.template_filter('money')

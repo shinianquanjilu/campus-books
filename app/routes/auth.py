@@ -72,8 +72,9 @@ def login():
     return render_template('login.html', form={})
 
 
-@auth_bp.route('/logout')
+@auth_bp.route('/logout', methods=['POST'])
 def logout():
+    """退出登录改为 POST：GET 退出会被预取或图片标签触发，属于 CSRF 风险面。"""
     session.clear()
     flash('已退出登录', 'success')
     return redirect(url_for('books.index'))
