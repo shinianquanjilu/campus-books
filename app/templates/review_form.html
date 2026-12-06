@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}评价交易 · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="section-head">
+  <h1>评价这笔交易</h1>
+</div>
+
+<div class="review-layout">
+  <div class="card">
+    <h3 class="card-title">订单信息</h3>
+    <dl class="detail-facts">
+      <dt>订单号</dt><dd class="mono">{{ order.order_no }}</dd>
+      <dt>图书</dt><dd>{{ order.display_title }}</dd>
+      <dt>金额</dt><dd class="num">¥{{ order.display_price|money }}</dd>
+      <dt>评价对象</dt><dd>{{ target.nickname }}</dd>
+    </dl>
+  </div>
+
+  <form class="card form-card" method="post" action="{{ url_for('reviews.create', book_id=order.book_id) }}">
+    <input type="hidden" name="order_id" value="{{ order.id }}">
+
+    <fieldset class="field">
+      <legend>评分</legend>
+      <div class="rating-input" role="radiogroup" aria-label="评分">
+        {% for value in [5, 4, 3, 2, 1] %}
+          <label class="rating-item">
+            <input type="radio" name="rating" value="{{ value }}" {% if value == 5 %}checked{% endif %} required>
+            <span class="rating-face">{{ value }} 分</span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <label class="field">
+      <span>评价内容（选填，200 字以内）</span>
+      <textarea class="input textarea" name="content" rows="4" maxlength="200"
+                placeholder="图书是否与描述一致？交易是否守时？"></textarea>
+    </label>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">提交评价</button>
+      <a class="btn btn-ghost" href="{{ url_for('orders.bought') }}">返回订单</a>
+    </div>
+    <p class="muted">同一笔订单每位参与者只能评价一次，提交后不可修改。</p>
+  </form>
+</div>
+{% endblock %}

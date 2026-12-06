@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}消息 · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="section-head">
+  <h1>消息中心</h1>
+  {% if unread %}
+    <form method="post" action="{{ url_for('notifications.mark_all_read') }}">
+      <button class="btn btn-ghost" type="submit">全部标为已读（{{ unread }}）</button>
+    </form>
+  {% endif %}
+</div>
+
+{% if items %}
+<ul class="notice-list">
+  {% for item in items %}
+  <li class="notice-item {% if not item.is_read %}unread{% endif %}">
+    <div class="notice-main">
+      <p class="notice-title">
+        {% if not item.is_read %}<span class="dot"></span>{% endif %}
+        {{ item.title }}
+      </p>
+      <p class="notice-content">{{ item.content }}</p>
+      <p class="muted small">{{ item.created_at|short_time }}</p>
+    </div>
+    <div class="notice-actions">
+      {% if item.link %}<a class="link-btn" href="{{ item.link }}">查看</a>{% endif %}
+      {% if not item.is_read %}
+        <form method="post" action="{{ url_for('notifications.mark_read', notice_id=item.id) }}">
+          <input type="hidden" name="next" value="{{ item.link or '' }}">
+          <button class="link-btn" type="submit">标为已读</button>
+        </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty-state">
+  <p>暂时没有消息</p>
+  <p class="muted">图书被预订、订单成交或取消时，这里会有提醒。</p>
+</div>
+{% endif %}
+{% endblock %}

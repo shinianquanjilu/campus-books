@@ -3,10 +3,22 @@
 {% block title %}{{ book.title }} · {{ SITE_NAME }}{% endblock %}
 
 {% block content %}
+<nav class="crumb" aria-label="面包屑">
+  <a href="{{ url_for('books.index') }}">书市</a>
+  <span>/</span>
+  <a href="{{ url_for('books.index', category=book.category) }}">{{ book.category }}</a>
+  <span>/</span>
+  <span>{{ book.title }}</span>
+</nav>
+
 <div class="detail-layout">
   <div class="detail-cover">
     {% if book.cover %}
-      <img src="{{ url_for('static', filename='uploads/' + book.cover) }}" alt="{{ book.title }}">
+      <img src="{{ url_for('static', filename='uploads/' + book.cover) }}"
+           {% if thumbnail_name %}srcset="{{ url_for('static', filename=thumbnail_name(book.cover)) }} 320w,
+           {{ url_for('static', filename='uploads/' + book.cover) }} 1200w"
+           sizes="(max-width: 720px) 100vw, 420px"{% endif %}
+           loading="lazy" alt="{{ book.title }} 封面">
     {% else %}
       <div class="cover-fallback large"><span>{{ book.title[:1] }}</span></div>
     {% endif %}
@@ -28,6 +40,14 @@
       <dt>图书状态</dt><dd><span class="tag status-{{ book.status }}">{{ book.status_text }}</span></dd>
       <dt>浏览次数</dt><dd>{{ book.views }}</dd>
       <dt>发布时间</dt><dd>{{ book.created_at|short_time }}</dd>
+      <dt>卖家评分</dt>
+      <dd>
+        {% if seller_rating %}
+          <strong>{{ seller_rating }}</strong> 分 · <a href="{{ url_for('reviews.for_user', user_id=book.seller_id) }}">{{ review_count }} 条评价</a>
+        {% else %}
+          <span class="muted">暂无评价</span>
+        {% endif %}
+      </dd>
     </dl>
 
     {% if session.get('user_id') == book.seller_id %}
@@ -45,13 +65,16 @@
       <div class="notice">该图书当前状态为“{{ book.status_text }}”，暂不可下单。</div>
     {% endif %}
 
-    {% if session.get('user_id') %}
-      <div class="detail-actions">
+    <div class="detail-actions">
+      {% if session.get('user_id') %}
         <form method="post" action="{{ url_for('favorites.toggle', book_id=book.id) }}">
           <button class="btn btn-ghost" type="submit">{{ '取消收藏' if is_favorite else '收藏这本书' }}</button>
         </form>
-      </div>
-    {% endif %}
+      {% endif %}
+      {% if can_review_order %}
+        <a class="btn btn-ghost" href="{{ url_for('reviews.form', order_id=can_review_order.id) }}">评价这笔交易</a>
+      {% endif %}
+    </div>
   </div>
 
   <aside class="seller-card">
@@ -61,6 +84,9 @@
     {% if book.seller.contact %}
       <p class="muted">联系方式：{{ book.seller.contact }}</p>
     {% endif %}
+    <p class="rating-line">
+      {% if seller_rating %}<span class="stars">{{ '★' * (seller_rating|round|int) }}</span> {{ seller_rating }} / 5{% else %}暂无评价{% endif %}
+    </p>
     <p class="tip">建议在校内公共场所当面验书、当面付款。</p>
   </aside>
 </div>
@@ -72,7 +98,7 @@
   <a class="book-card" href="{{ url_for('books.detail', book_id=item.id) }}">
     <div class="cover">
       {% if item.cover %}
-        <img src="{{ url_for('static', filename='uploads/' + item.cover) }}" alt="{{ item.title }}">
+        <img src="{{ url_for('static', filename='uploads/' + item.cover) }}" loading="lazy" alt="{{ item.title }}">
       {% else %}
         <div class="cover-fallback"><span>{{ item.title[:1] }}</span></div>
       {% endif %}

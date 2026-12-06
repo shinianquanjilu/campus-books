@@ -5,7 +5,15 @@
 {% block content %}
 <div class="empty-state big">
   <p class="error-code">{{ code }}</p>
-  <p>{{ message }}</p>
-  <a class="btn" href="{{ url_for('books.index') }}">返回书市</a>
+  <p class="error-message">{{ message }}</p>
+  {% if code == 404 %}
+    <p class="muted">链接可能已失效，或者这本图书已被卖家下架留档。</p>
+  {% elif code == 413 %}
+    <p class="muted">可先用系统自带画图或手机相册把封面压到 5MB 以内再上传。</p>
+  {% endif %}
+  <div class="form-actions center">
+    <a class="btn" href="{{ url_for('books.index') }}">返回书市</a>
+    <a class="btn btn-ghost" href="{{ url_for('books.mine') }}">我的书架</a>
+  </div>
 </div>
 {% endblock %}

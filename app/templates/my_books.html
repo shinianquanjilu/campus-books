@@ -8,7 +8,14 @@
   <a class="btn" href="{{ url_for('books.create') }}">发布新书</a>
 </div>
 
+<div class="stat-row">
+  <div class="stat"><span class="stat-num">{{ books|length }}</span><span class="stat-label">在架图书总数</span></div>
+  <div class="stat"><span class="stat-num">{{ books|selectattr('status', 'equalto', 'reserved')|list|length }}</span><span class="stat-label">锁定中</span></div>
+  <div class="stat"><span class="stat-num">{{ books|sum(attribute='views') }}</span><span class="stat-label">累计浏览</span></div>
+</div>
+
 {% if books %}
+<div class="table-wrap">
 <table class="data-table">
   <thead>
     <tr>
@@ -34,18 +41,21 @@
       <td>{{ book.created_at|short_time }}</td>
       <td class="actions">
         <form method="post" action="{{ url_for('books.toggle_status', book_id=book.id) }}">
-          <button class="link-btn" type="submit">
+          <button class="link-btn" type="submit" {% if book.status == 'reserved' %}disabled title="待确认订单期间不可改状态"{% endif %}>
             {% if book.status == 'on_sale' %}下架{% elif book.status == 'reserved' %}锁定中{% else %}上架{% endif %}
           </button>
         </form>
-        <form method="post" action="{{ url_for('books.delete', book_id=book.id) }}" data-confirm="确定删除《{{ book.title }}》？删除后不可恢复。">
-          <button class="link-btn danger" type="submit">删除</button>
+        <form method="post" action="{{ url_for('books.delete', book_id=book.id) }}"
+              data-confirm="确定删除《{{ book.title }}》？删除后书市不再展示，历史订单仍会保留。">
+          <button class="link-btn danger" type="submit" {% if book.status == 'reserved' %}disabled{% endif %}>删除</button>
         </form>
       </td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
+<p class="muted tip-line">删除为“下架留档”：图书从书市移除，但已产生的订单和评价不会消失，买卖双方仍可查到历史记录。</p>
 {% else %}
 <div class="empty-state">
   <p>你还没有发布任何图书</p>

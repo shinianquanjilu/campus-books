@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ target.nickname }} 的评价 · {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="section-head">
+  <h1>{{ target.nickname }} 收到的评价</h1>
+  {% if average %}
+    <p class="rating-summary"><span class="stars">{{ '★' * (average|round|int) }}</span> {{ average }} / 5 · 共 {{ reviews|length }} 条</p>
+  {% endif %}
+</div>
+
+{% if reviews %}
+<ul class="review-list">
+  {% for review in reviews %}
+  <li class="review-item">
+    <div class="review-head">
+      <span class="review-from">{{ review.from_user.nickname if review.from_user else '匿名用户' }}</span>
+      <span class="stars">{{ review.stars }}</span>
+      <span class="muted">{{ review.created_at|short_time }}</span>
+    </div>
+    <p class="review-content">{{ review.content or '未填写文字评价' }}</p>
+    <p class="review-book muted">
+      交易图书：
+      {% if review.book and not review.book.is_deleted %}
+        <a href="{{ url_for('books.detail', book_id=review.book_id) }}">{{ review.book.title }}</a>
+      {% else %}
+        {{ review.book.title if review.book else '已删除图书' }}
+      {% endif %}
+    </p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty-state">
+  <p>还没有收到评价</p>
+  <p class="muted">完成交易后，买卖双方可以互相评价。</p>
+</div>
+{% endif %}
+{% endblock %}
